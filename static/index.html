@@ -2,15 +2,22 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Hearth</title>
 <link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hearth">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f7f3ec">
 <style>
 :root{--bg:#f7f3ec;--card:#fff;--ink:#2b2622;--muted:#8a8178;--line:#ebe4d9;--accent:#d9693b;--radius:16px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none}
-body{display:flex;flex-direction:column;overflow:hidden}
+body{display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button{font:inherit;color:inherit;cursor:pointer}
 .banner{background:#fff1cc;color:#6b5100;text-align:center;font-size:14px;padding:7px 12px}
 header{display:flex;align-items:center;gap:24px;padding:16px 24px 10px}
@@ -173,6 +180,8 @@ body.night #night{display:grid}
 .swatch.on{box-shadow:0 0 0 3px var(--ink)}
 .version{text-align:center;margin:4px 0 0}
 .about{text-align:center;padding:6px 0 10px}
+.steps-list{margin:0;padding-left:22px}
+.steps-list li{margin:6px 0;line-height:1.4}
 .about-links{display:flex;gap:10px 22px;justify-content:center;flex-wrap:wrap;margin:6px 0}
 .about-links a{color:var(--accent);font-weight:650;text-decoration:none;padding:8px 4px}
 .about-links a:hover{text-decoration:underline}
@@ -1385,6 +1394,8 @@ function renderSettings(m) {
     sect("Recipe database (optional)", "Finds real recipes, with photos and full steps, that use the food in your pantry list. Uses Spoonacular; their free plan covers a handful of searches a day, and Hearth remembers results for a few hours so repeat searches are free.", recipesEditor()),
     sect("Claude AI (optional)", "Adds \ud83d\udcf7 Import on the calendar (turn photos of flyers, PDFs and emails into events) and meal ideas from your pantry. It needs a Claude API key; Anthropic bills the account each time you use it.", aiEditor()),
     sect("Lock settings", "Set a PIN so nobody changes these settings by accident from the wall screen. Chores, lists and events still work without it.", pinEditor()),
+    sect("Install as an app", "Put Hearth on your phone or tablet's home screen. It opens full-screen, without the browser's address bar.", installEditor()),
+    API.demo ? null : sect("Backup", "Save everything (family, calendars, chores, stars, lists, meals and settings) to a file, or bring it back from one.", backupEditor()),
     API.demo ? null : sect("Sign-in for away from home", "Ask for a family password when Hearth is opened from outside your home Wi-Fi, for example through your own web address. The wall screen and devices at home don't need it.", authEditor()));
   if (!API.demo && location.host) wrap.append(sect("Use it from your phone", null,
     h("p", {}, "On any phone or computer on your home Wi-Fi, open ", h("b", {}, `http://${location.host}`), " to add groceries, tick off chores or link calendars.")));
@@ -1597,6 +1608,87 @@ function aiEditor() {
       h("li", {}, "On a computer, sign in to the Claude Console at platform.claude.com (this is separate from a Claude.ai subscription)."),
       h("li", {}, "Add a little prepaid credit under Billing."),
       h("li", {}, "Open API Keys, create a key named \u201cHearth\u201d, copy it and paste it here."))));
+}
+/* install as an app */
+let installPrompt = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; if (UI.tab === "settings") render(); });
+window.addEventListener("appinstalled", () => { installPrompt = null; toast("Hearth is installed"); if (UI.tab === "settings") render(); });
+const isInstalled = () => matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches || navigator.standalone === true;
+function installEditor() {
+  if (isInstalled()) return h("p", {}, "✅ You're using Hearth as an installed app on this device.");
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const secure = window.isSecureContext;
+  if (installPrompt) return h("button", { class: "btn primary", onclick: async () => {
+    installPrompt.prompt();
+    try { await installPrompt.userChoice; } catch {}
+    installPrompt = null; render();
+  } }, "📲 Install Hearth");
+  if (ios) return h("ol", { class: "steps-list" },
+    h("li", {}, "Open Hearth in ", h("b", {}, "Safari"), "."),
+    h("li", {}, "Tap the ", h("b", {}, "Share"), " button (the square with an arrow)."),
+    h("li", {}, "Choose ", h("b", {}, "Add to Home Screen"), ", then ", h("b", {}, "Add"), "."));
+  return h("div", {},
+    h("ol", { class: "steps-list" },
+      h("li", {}, "Open Hearth in ", h("b", {}, "Chrome"), " (or Edge or Samsung Internet)."),
+      h("li", {}, "Open the browser menu (", h("b", {}, "⋮"), ")."),
+      h("li", {}, "Choose ", h("b", {}, "Install app"), " or ", h("b", {}, "Add to Home screen"), ".")),
+    secure ? null : h("p", { class: "muted small" }, "Tip: for a true full-screen app, open Hearth through your https:// web address. Phones only install apps from secure addresses, so from a plain http:// address you'll get a home-screen shortcut that still shows the address bar."));
+}
+
+/* backup and restore */
+async function downloadBackup(btn) {
+  if (!(await requireParent())) return;
+  btn.disabled = true;
+  try {
+    const r = await fetch("api/backup", { method: "POST", headers: { "X-Hearth-Pin": PIN } });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn't make the backup.");
+    const blob = await r.blob();
+    const a = h("a", { href: URL.createObjectURL(blob), download: `hearth-backup-${ymd(new Date())}.json` });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast("Backup downloaded");
+  } catch (e) { toast(e.message === "Failed to fetch" ? "Can't reach the Hearth server right now." : e.message); }
+  btn.disabled = false;
+}
+function restoreBackup() {
+  const input = h("input", { type: "file", accept: ".json,application/json", class: "hidden-file" });
+  input.addEventListener("change", async () => {
+    const file = input.files[0]; if (!file) return;
+    let backup;
+    try { backup = JSON.parse(await file.text()); } catch { toast("That file isn't a Hearth backup."); return; }
+    if (!backup || backup.hearth_backup !== 1) { toast("That file isn't a Hearth backup."); return; }
+    const when = backup.created ? new Date(backup.created).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "an unknown date";
+    const who = ((backup.settings || {}).members || []).map(m => m.name).join(", ") || "no family members";
+    const status = h("div", { class: "status" });
+    openModal("Restore this backup?", h("div", {},
+      h("p", {}, "From ", h("b", {}, when), ", with ", h("b", {}, who), "."),
+      h("p", {}, "This ", h("b", {}, "replaces everything"), " in Hearth now: family, calendars, chores, stars, lists, meals and settings. A safety copy of what's here now is kept on the server."),
+      h("p", { class: "muted small" }, "If the backup has a Settings PIN or family password, those come back too."), status),
+      [["Cancel", "", () => {}], ["Restore", "primary", () => {
+        (async () => {
+          if (!(await requireParent())) return;
+          status.className = "status"; status.textContent = "Restoring…";
+          try {
+            const r = await fetch("api/restore", { method: "POST", headers: { "Content-Type": "application/json", "X-Hearth-Pin": PIN }, body: JSON.stringify(backup) });
+            const j = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(j.error || "Restoring failed. Nothing was changed.");
+            try { for (const k of Object.keys(localStorage)) if (k.startsWith("hearth-")) localStorage.removeItem(k); } catch {}
+            closeModal(); toast("Backup restored");
+            setTimeout(() => location.reload(), 600);
+          } catch (e) { status.className = "status err"; status.textContent = e.message; }
+        })();
+        return false;
+      }]]);
+  });
+  document.body.append(input); input.click(); setTimeout(() => input.remove(), 60000);
+}
+function backupEditor() {
+  return h("div", {},
+    h("div", { class: "row-btns" },
+      h("button", { class: "btn primary", onclick: e => downloadBackup(e.currentTarget) }, "⬇ Download backup"),
+      h("button", { class: "btn", onclick: restoreBackup }, "Restore from a backup…")),
+    h("p", { class: "muted small" }, "The backup file includes your linked calendar addresses and API keys, so keep it somewhere private. Signed-in devices aren't included, so nobody gets signed out."));
 }
 function authEditor() {
   const where = h("p", { class: "muted small" }, CFG.at_home

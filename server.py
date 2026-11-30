@@ -6,7 +6,7 @@ linked calendars, settings, chores, lists, meals, events) in MariaDB/MySQL
 when DB_HOST is set, otherwise in JSON files. All setup happens in the app;
 there is no config file to edit.
 """
-__version__ = "1.2.3"
+__version__ = "1.3.0"
 
 import copy
 import datetime as dt
@@ -564,6 +564,54 @@ def note_failure(ip):
     all_failures.append(time.time())
 
 
+# ---------- backup and restore ----------
+
+def make_backup():
+    settings = deep(SETTINGS)
+    settings.pop("sessions", None)  # signed-in devices aren't part of a backup
+    return {"hearth_backup": 1, "version": __version__,
+            "created": dt.datetime.now().isoformat(timespec="seconds"),
+            "state": get_state(), "settings": settings}
+
+
+def restore_backup(backup):
+    """Replace everything with a backup. Returns the new settings. Raises
+    ValueError with a message the app can show."""
+    if not isinstance(backup, dict) or backup.get("hearth_backup") != 1:
+        raise ValueError("That file isn't a Hearth backup.")
+    state, settings = backup.get("state"), backup.get("settings")
+    if not isinstance(state, dict) or not isinstance(settings, dict):
+        raise ValueError("That backup file is incomplete.")
+    if not isinstance(settings.get("members", []), list) or not isinstance(state.get("chores", []), list):
+        raise ValueError("That backup file looks damaged.")
+    # Safety copy of what's here now, in the data folder, just in case.
+    try:
+        stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+        folder = os.path.dirname(DATA_PATH) or "."
+        current = make_backup()
+        current["settings"]["sessions"] = []
+        write_json(os.path.join(folder, f"before-restore-{stamp}.json"), current)
+    except Exception as exc:
+        print(f"[hearth] couldn't write the pre-restore safety copy: {exc}", file=sys.stderr)
+    new_settings = with_defaults(deep(settings), DEFAULT_SETTINGS)
+    new_settings["sessions"] = deep(SETTINGS.get("sessions", []))  # keep everyone signed in
+    new_state = with_defaults(deep(state), DEFAULT_STATE)
+    # Save the state as a newer revision so every open screen picks it up.
+    for _ in range(3):
+        current_state = get_state()
+        new_state["rev"] = current_state.get("rev", 0)
+        saved, _ = put_state(new_state)
+        if saved:
+            break
+    else:
+        raise ValueError("Couldn't save. Try again.")
+    save_settings_doc(new_settings)
+    with feed_lock:
+        feed_cache.clear()
+    recipe_cache.clear()
+    return new_settings
+
+
 # ---------- meal ideas (optional, uses the Claude API) ----------
 
 def ask_claude(key, model, system, prompt, max_tokens=2000):
@@ -971,7 +1019,11 @@ class Handler(SimpleHTTPRequestHandler):
             raise ValueError("expected a JSON object")
         return data
 
-    OPEN_PATHS = {"/api/health", "/api/login", "/icon.png", "/login.html"}
+    # Reachable without signing in: the sign-in page itself, and what a phone
+    # needs to install Hearth as an app from that page.
+    OPEN_PATHS = {"/api/health", "/api/login", "/icon.png", "/login.html", "/manifest.webmanifest",
+                  "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/apple-touch-icon.png"}
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".webmanifest": "application/manifest+json"}
 
     def gate(self):
         """True if this request was answered with "please sign in"."""
@@ -1102,6 +1154,28 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if urlparse(self.path).path == "/api/logout":
             return self.logout()
+        if urlparse(self.path).path == "/api/backup":
+            if not pin_ok(self):
+                return self.send_json({"error": "pin"}, 403)
+            name = f"hearth-backup-{dt.date.today().isoformat()}.json"
+            return self.send_json(make_backup(), headers={"Content-Disposition": f'attachment; filename="{name}"'})
+        if urlparse(self.path).path == "/api/restore":
+            if not pin_ok(self):
+                return self.send_json({"error": "pin"}, 403)
+            try:
+                backup = self.read_body(max_bytes=30_000_000)
+            except ValueError:
+                return self.send_json({"error": "That file is too big or isn't a Hearth backup."}, 400)
+            try:
+                with settings_lock:
+                    globals()["SETTINGS"] = restore_backup(backup)
+            except ValueError as exc:
+                return self.send_json({"error": str(exc)}, 400)
+            except Exception as exc:
+                print(f"[hearth] restore failed: {exc}", file=sys.stderr)
+                return self.send_json({"error": "Restoring failed. Nothing was changed."}, 500)
+            print("[hearth] restored from a backup")
+            return self.send_json({"ok": True, "config": self.config_for_me()})
         if urlparse(self.path).path == "/api/pin-check":
             return self.send_json({"ok": True}) if pin_ok(self) else self.send_json({"error": "pin"}, 403)
         if urlparse(self.path).path == "/api/import-events":

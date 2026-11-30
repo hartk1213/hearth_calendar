@@ -220,6 +220,51 @@ class HearthServerTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(self.call("GET", "/api/state")[0], 200)
 
+    def test_15_backup_and_restore(self):
+        # Something recognisable to back up.
+        self.call("PUT", "/api/settings", {"title": "Backup Family"})
+        status, state = self.call("GET", "/api/state")
+        state["lists"][0]["items"].append({"id": "b1", "text": "Backed-up eggs", "done": False})
+        self.assertEqual(self.call("PUT", "/api/state", state)[0], 200)
+        status, backup = self.call("POST", "/api/backup", {})
+        self.assertEqual(status, 200)
+        self.assertEqual(backup["hearth_backup"], 1)
+        self.assertNotIn("sessions", backup["settings"])
+        # Change things, then restore.
+        self.call("PUT", "/api/settings", {"title": "Changed"})
+        status, state = self.call("GET", "/api/state")
+        state["lists"][0]["items"] = []
+        self.call("PUT", "/api/state", state)
+        status, body = self.call("POST", "/api/restore", backup)
+        self.assertEqual(status, 200)
+        self.assertEqual(body["config"]["title"], "Backup Family")
+        status, restored = self.call("GET", "/api/state")
+        self.assertIn("Backed-up eggs", [i["text"] for i in restored["lists"][0]["items"]])
+        self.assertGreater(restored["rev"], state["rev"])   # open screens notice the change
+        # A safety copy of what was there before is kept.
+        self.assertTrue(any(f.startswith("before-restore-") for f in os.listdir(self.tmp.name)))
+        # Bad files are refused and change nothing.
+        self.assertEqual(self.call("POST", "/api/restore", {"hello": "world"})[0], 400)
+        self.assertEqual(self.call("GET", "/api/config")[1]["title"], "Backup Family")
+
+    def test_16_backup_needs_pin(self):
+        self.call("PUT", "/api/settings", {"pin": "1357"})
+        self.assertEqual(self.call("POST", "/api/backup", {})[0], 403)
+        self.assertEqual(self.call("POST", "/api/backup", {}, {"X-Hearth-Pin": "1357"})[0], 200)
+        self.assertEqual(self.call("POST", "/api/restore", {"hearth_backup": 1})[0], 403)
+        self.call("PUT", "/api/settings", {"pin": ""}, {"X-Hearth-Pin": "1357"})
+
+    def test_17_installable_app_files(self):
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/manifest.webmanifest", timeout=5) as resp:
+            self.assertEqual(resp.headers.get_content_type(), "application/manifest+json")
+            manifest = json.loads(resp.read())
+        self.assertEqual(manifest["display"], "standalone")
+        sizes = {i["sizes"] for i in manifest["icons"]}
+        self.assertTrue({"192x192", "512x512"} <= sizes)
+        for icon in ["icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"]:
+            with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/{icon}", timeout=5) as resp:
+                self.assertEqual(resp.headers.get_content_type(), "image/png")
+
     def test_08_serves_app(self):
         with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/?kiosk=1", timeout=5) as resp:
             self.assertEqual(resp.status, 200)

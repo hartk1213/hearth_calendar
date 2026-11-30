@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0 (2026-11-30)
+
+- **Install as an app:** Hearth can be installed on phones, tablets and computers, and opens full-screen with its own icon. Settings has an Install button (Android/Chrome/Edge) and Add to Home Screen steps for iPhone and iPad. Includes the manifest and app icons, plus support for notched screens.
+- **Backup and restore:** Settings → Backup downloads everything to one file and can restore it. Both need the Settings PIN, if one is set. Restoring keeps a safety copy of the previous data and keeps everyone signed in.
+
 ## 1.2.3 (2026-11-22)
 
 - "Report a problem" and "Suggest an idea" links at the bottom of Settings open a GitHub issue with your version filled in. The wall screen shows the address instead, since it can't open other sites.

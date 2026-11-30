@@ -20,6 +20,8 @@ Self-hosted, no subscription, set up entirely on screen.</p>
 - **Pantry and recipes (optional):** list the food in the house and find real recipes that use it (free [Spoonacular](https://spoonacular.com/food-api) key), or ask Claude for ideas (Claude API key). Missing ingredients go to the grocery list in one tap.
 - **Set up on screen:** a first-run walkthrough and a Settings page, with no config files. Settings can be locked with a PIN.
 - **Safe to use away from home:** an optional family-password sign-in for devices outside your home Wi-Fi. The wall screen never has to sign in.
+- **Install it like an app** on phones and tablets: it opens full-screen with its own icon and no address bar.
+- **Backup and restore:** download everything to one file, and bring it back with two taps.
 - **Weather, clock, night mode and text size.** The screen goes dark overnight and returns to today when nobody's using it.
 - **Reliable:** stores data in MariaDB/MySQL (it creates its own database) or plain files, and keeps showing the last copy if the server goes down.
 
@@ -87,6 +89,19 @@ Both are off until you add a key in **Settings**. Keys are stored on the server 
 
 - **Recipe database:** real recipes with photos and full steps, matched to your pantry, from Spoonacular. The free plan covers a few searches a day. Hearth remembers results for 6 hours, and one search covers breakfast, lunch and dinner.
 - **Claude (one key, two features):** **📷 Import** turns photos, PDFs and pasted emails into events, which you review before they're added. **Meal ideas** suggests dishes from what you have, following your notes (e.g. "quick, no pork"). This needs a Claude API key from [platform.claude.com](https://platform.claude.com); Anthropic bills the account per use.
+
+## Phones and tablets
+
+Open Hearth on a phone or tablet and go to **Settings → Install as an app**:
+
+- **Android / Chrome / Edge:** tap **Install Hearth**, or use the browser menu and choose **Install app**.
+- **iPhone / iPad:** in Safari, tap **Share → Add to Home Screen**.
+
+It then opens full-screen like a normal app. Installing needs a secure `https://` address, such as your own domain through Nginx Proxy Manager. From a plain `http://` address you get a home-screen shortcut that still shows the browser bar. An installed tablet also makes a good wall screen.
+
+## Backups
+
+**Settings → Backup → Download backup** saves everything to one file: family, linked calendars, chores, stars, lists, meals and settings. **Restore from a backup** puts it all back. Before restoring, Hearth saves a safety copy of what was there to its data folder (`before-restore-<date>.json`). The file includes calendar addresses and API keys, so keep it private.
 
 ## Updating
 
