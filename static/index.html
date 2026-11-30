@@ -171,6 +171,11 @@ body.night #night{display:grid}
 .swatches{display:flex;flex-wrap:wrap;gap:10px}
 .swatch{width:42px;height:42px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line);padding:0}
 .swatch.on{box-shadow:0 0 0 3px var(--ink)}
+.version{text-align:center;margin:4px 0 0}
+.about{text-align:center;padding:6px 0 10px}
+.about-links{display:flex;gap:10px 22px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+.about-links a{color:var(--accent);font-weight:650;text-decoration:none;padding:8px 4px}
+.about-links a:hover{text-decoration:underline}
 .status{font-size:15px;margin-top:8px;min-height:1em}
 .status.err{color:#c0392b}
 details.help{font-size:14px;color:var(--muted);margin:-4px 0 12px}
@@ -1383,7 +1388,23 @@ function renderSettings(m) {
     API.demo ? null : sect("Sign-in for away from home", "Ask for a family password when Hearth is opened from outside your home Wi-Fi, for example through your own web address. The wall screen and devices at home don't need it.", authEditor()));
   if (!API.demo && location.host) wrap.append(sect("Use it from your phone", null,
     h("p", {}, "On any phone or computer on your home Wi-Fi, open ", h("b", {}, `http://${location.host}`), " to add groceries, tick off chores or link calendars.")));
+  if (CFG.version) wrap.append(aboutFooter());
   m.append(wrap);
+}
+function aboutFooter() {
+  // Links to report problems or suggest ideas on GitHub. The wall screen can't
+  // leave the app (no back button), so it shows the address instead.
+  const base = CFG.project_url || "https://github.com/hartk1213/hearth_calendar";
+  const v = encodeURIComponent(CFG.version || "");
+  const bug = `${base}/issues/new?template=bug_report.yml&version=${v}`;
+  const idea = `${base}/issues/new?template=feature_request.yml&version=${v}`;
+  const links = KIOSK
+    ? h("p", { class: "muted small" }, "Found a problem or have an idea? Open ", h("b", {}, base.replace("https://", "") + "/issues"), " on your phone.")
+    : h("p", { class: "about-links" },
+        h("a", { href: bug, target: "_blank", rel: "noopener" }, "\ud83d\udc1e Report a problem"),
+        h("a", { href: idea, target: "_blank", rel: "noopener" }, "\ud83d\udca1 Suggest an idea"),
+        h("a", { href: base, target: "_blank", rel: "noopener" }, "Hearth on GitHub"));
+  return h("div", { class: "about" }, links, h("p", { class: "muted small version" }, `Hearth version ${CFG.version}`));
 }
 function summaryFor(name) {
   const c = (CFG.calendars || []).filter(x => x.member === name).length;

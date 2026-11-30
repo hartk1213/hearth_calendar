@@ -113,6 +113,10 @@ On Unraid, click **Apply update** next to Hearth in the Docker tab. Your data an
 
 **Times are off by a few hours.** Set `TZ` to your time zone (e.g. `America/Chicago`) and restart.
 
+## Problems and ideas
+
+Found a bug or have an idea? [Open an issue](https://github.com/hartk1213/hearth_calendar/issues/new/choose). There are also **Report a problem** and **Suggest an idea** links at the bottom of Hearth's Settings, which fill in your version for you. Please leave out passwords, API keys and calendar links.
+
 ## Development
 
 ```bash

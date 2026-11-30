@@ -6,7 +6,7 @@ linked calendars, settings, chores, lists, meals, events) in MariaDB/MySQL
 when DB_HOST is set, otherwise in JSON files. All setup happens in the app;
 there is no config file to edit.
 """
-__version__ = "1.2.1"
+__version__ = "1.2.3"
 
 import copy
 import datetime as dt
@@ -84,6 +84,7 @@ DEFAULT_SETTINGS = {
     "auth_hash": "",
     "sessions": [],          # signed-in devices: {id, hash, created, label}
 }
+PROJECT_URL = "https://github.com/hartk1213/hearth_calendar"
 SPOON_URL = os.environ.get("HEARTH_SPOON_URL", "https://api.spoonacular.com")  # override only for testing
 recipe_cache = {}  # (meal, pantry) -> (fetched_at, result); saves the daily quota
 AI_MODELS = {"claude-haiku-5-5": "Fast", "claude-sonnet-5-5": "Smarter"}
@@ -328,6 +329,8 @@ def public_config():
                          "label": c.get("label") or urlparse(normalize_url(c["url"])).netloc,
                          "hint": mask_url(c["url"])} for c in s["calendars"]]
     cfg["pin"] = bool(s.get("pin_hash"))
+    cfg["version"] = __version__
+    cfg["project_url"] = PROJECT_URL
     key = s.get("anthropic_api_key") or ""
     cfg["ai_enabled"] = bool(key)
     cfg["ai_key_hint"] = f"…{key[-4:]}" if key else ""

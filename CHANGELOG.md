@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.3 (2026-11-22)
+
+- "Report a problem" and "Suggest an idea" links at the bottom of Settings open a GitHub issue with your version filled in. The wall screen shows the address instead, since it can't open other sites.
+- GitHub issue forms for bug reports and ideas.
+
+## 1.2.2 (2026-11-22)
+
+- The bottom of Settings shows which version of Hearth is running.
+
 ## 1.2.1 (2026-11-22)
 
 - Screens keep their scroll position when something changes (adding stars, changing a setting, ticking a chore, or an update from another device) instead of jumping back to the top.

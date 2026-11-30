@@ -1,0 +1,20 @@
+name: Suggest an idea
+description: Something that would make Hearth better for your family
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Hearth to do?
+      placeholder: "Show a countdown to birthdays on the calendar."
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: How would your family use it?
+  - type: input
+    id: version
+    attributes:
+      label: Hearth version
+      description: Shown at the bottom of Settings.

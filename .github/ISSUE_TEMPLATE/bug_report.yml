@@ -1,0 +1,53 @@
+name: Report a problem
+description: Something in Hearth isn't working right
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please **don't include passwords, API keys or calendar links**.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What were you doing, and what went wrong?
+      placeholder: "I tapped + next to Hudson on the Rewards screen and the list jumped back to the top."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+  - type: input
+    id: version
+    attributes:
+      label: Hearth version
+      description: Shown at the bottom of Settings.
+      placeholder: "1.2.3"
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Where did it happen?
+      multiple: true
+      options:
+        - Wall screen
+        - Phone
+        - Tablet
+        - Computer
+  - type: dropdown
+    id: install
+    attributes:
+      label: How is Hearth installed?
+      options:
+        - Unraid template
+        - Docker Compose
+        - Raspberry Pi
+        - Other
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots (optional)
+      description: "On Unraid: click the Hearth icon, then Logs. Remove anything private before pasting."
+      render: text
