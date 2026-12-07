@@ -4,6 +4,7 @@ Run with:  python -m unittest discover -s tests -v
 """
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -270,6 +271,18 @@ class HearthServerTest(unittest.TestCase):
             self.assertEqual(resp.status, 200)
             self.assertEqual(resp.headers.get("Cache-Control"), "no-cache")
             self.assertIn(b"<title>Hearth</title>", resp.read())
+
+    def test_18_serves_page_files(self):
+        # index.html loads its styles and scripts from css/ and js/; each must be served.
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/", timeout=5) as resp:
+            page = resp.read().decode()
+        files = re.findall(r'(?:src|href)="((?:css|js)/[^"]+)"', page)
+        self.assertIn("css/app.css", files)
+        self.assertIn("js/main.js", files)
+        for name in files:
+            with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/{name}", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertEqual(resp.headers.get("Cache-Control"), "no-cache")
 
 
 if __name__ == "__main__":

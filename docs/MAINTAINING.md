@@ -9,7 +9,7 @@
 
 ## Releasing an update
 
-1. Make your changes, then bump `__version__` in `server.py` and add an entry to `CHANGELOG.md`.
+1. Make your changes, then bump `__version__` in `hearth/__init__.py` and add an entry to `CHANGELOG.md`.
 2. Commit and push to `main`. That publishes `ghcr.io/hartk1213/hearth:latest`.
 3. Optionally tag a version, e.g. `git tag v1.1.0 && git push --tags`. That also publishes `:1.1.0` and `:1.1`.
 

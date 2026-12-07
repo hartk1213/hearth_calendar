@@ -141,8 +141,8 @@ python server.py                                 # http://localhost:8080, stores
 python -m unittest discover -s tests -v          # smoke tests
 ```
 
-- `server.py`: standard-library HTTP server; settings, state, calendar (ICS) feeds and optional APIs
-- `static/index.html`: the entire app (vanilla JS, no build step)
+- `server.py`: starts the server. The code is in the `hearth/` package (standard-library HTTP server), one file per area: `storage.py`, `settings.py`, `auth.py`, `backup.py`, `calendars.py`, `ai.py`, `handler.py` and `common.py`. `hearth/__init__.py` has the version number and a map.
+- `static/index.html`: the page layout. Styles are in `static/css/app.css`, and the app's JavaScript is in `static/js/`, one file per screen (`calendar.js`, `chores.js`, `lists.js`, `meals.js`, `settings.js`), plus `core.js` (shared helpers, state and API, loaded first) and `main.js` (header, drawing the screen and startup, loaded last). Vanilla JS, no build step: the files are plain scripts that share globals, so keep the load order in `index.html`.
 - Storage: MariaDB/MySQL when `DB_HOST` is set, otherwise `data.json` and `settings.json`
 
 Pull requests are welcome. Please keep it dependency-light and friendly for non-technical families.

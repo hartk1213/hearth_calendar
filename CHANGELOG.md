@@ -6,6 +6,7 @@
 - **Full-week chores:** a chore can give its stars only once a week, when it's done on every day it's assigned. Missed ticks can be fixed from the chore's ⋯ menu.
 - **Chores on the calendar:** the Day view shows each person's chores still left that day, and they can be ticked off there.
 - Clearer day picker: picked days are orange with a ✓, with a line saying which days are picked.
+- **For developers:** the code is split into smaller files. The page's styles and scripts moved from `static/index.html` into `static/css/` and `static/js/` (one file per screen), and the server moved from `server.py` into the `hearth/` package. `python server.py` still starts it, and the Docker image now copies `hearth/` too. Nothing changes for families.
 
 ## 1.3.1 (2026-11-30)
 
