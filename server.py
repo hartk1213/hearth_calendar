@@ -6,7 +6,7 @@ linked calendars, settings, chores, lists, meals, events) in MariaDB/MySQL
 when DB_HOST is set, otherwise in JSON files. All setup happens in the app;
 there is no config file to edit.
 """
-__version__ = "1.3.0"
+__version__ = "1.3.1"
 
 import copy
 import datetime as dt
@@ -1142,8 +1142,8 @@ class Handler(SimpleHTTPRequestHandler):
                 end = dt.date.fromisoformat(q["end"][0])
             except (KeyError, ValueError):
                 return self.send_json({"error": "start and end (YYYY-MM-DD) are required"}, 400)
-            if not 0 < (end - start).days <= 120:
-                return self.send_json({"error": "range must be 1-120 days"}, 400)
+            if not 0 < (end - start).days <= 400:
+                return self.send_json({"error": "range must be 1-400 days"}, 400)
             return self.send_json(events_between(start, end))
         return super().do_GET()
 

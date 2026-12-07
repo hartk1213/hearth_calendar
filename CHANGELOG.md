@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **Chore list:** add each chore once on the new 📋 Chore list tab, then assign it to one or more people. Each person ticks off their own copy and can have their own days. Existing chores are moved into the list automatically.
+- **Full-week chores:** a chore can give its stars only once a week, when it's done on every day it's assigned. Missed ticks can be fixed from the chore's ⋯ menu.
+- **Chores on the calendar:** the Day view shows each person's chores still left that day, and they can be ticked off there.
+- Clearer day picker: picked days are orange with a ✓, with a line saying which days are picked.
+
+## 1.3.1 (2026-11-30)
+
+- Fixed: events from linked (Google, iCloud, Outlook) calendars didn't show in months more than about 4 months away from today. Hearth now asks only for the dates on screen.
+
 ## 1.3.0 (2026-11-30)
 
 - **Install as an app:** Hearth can be installed on phones, tablets and computers, and opens full-screen with its own icon. Settings has an Install button (Android/Chrome/Edge) and Add to Home Screen steps for iPhone and iPad. Includes the manifest and app icons, plus support for notched screens.

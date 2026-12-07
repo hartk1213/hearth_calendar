@@ -107,7 +107,7 @@ class HearthServerTest(unittest.TestCase):
         status, events = self.call("GET", "/api/events?start=2026-01-01&end=2026-01-31")
         self.assertEqual(status, 200)
         self.assertEqual(events, [])
-        status, _ = self.call("GET", "/api/events?start=2026-01-01&end=2027-01-01")
+        status, _ = self.call("GET", "/api/events?start=2026-01-01&end=2028-01-01")
         self.assertEqual(status, 400)
 
     def test_06_pin_lock(self):
