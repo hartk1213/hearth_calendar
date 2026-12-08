@@ -19,7 +19,9 @@ async function settingsCall(method, path, body) {
   for (let tries = 0; ; tries++) {
     let r;
     try {
-      r = await fetch(path, { method, headers: { "Content-Type": "application/json", "X-Hearth-Pin": PIN }, body: body ? JSON.stringify(body) : undefined });
+      const raw = body instanceof Blob;  // a photo is sent as it is
+      r = await fetch(path, { method, headers: { "Content-Type": raw ? (body.type || "application/octet-stream") : "application/json", "X-Hearth-Pin": PIN },
+        body: raw ? body : (body ? JSON.stringify(body) : undefined) });
     } catch { throw new Error("Can't reach the Hearth server right now."); }
     const j = await r.json().catch(() => ({}));
     if (r.status === 403 && j.error === "pin") {
@@ -50,6 +52,7 @@ function askPin(wrong) {
 }
 function demoSettingsCall(method, path, body) {
   return new Promise((resolve, reject) => {
+    if (path.includes("photos")) return reject(new Error("The demo can't keep photos. On your own Hearth server, they're saved there."));
     if (method === "POST") return reject(new Error("The demo can't link real calendars. On your own Hearth server, this checks the link and adds it."));
     const c = JSON.parse(JSON.stringify(CFG));
     const m = path.match(/calendars\/(.+)$/);
@@ -63,7 +66,7 @@ function demoSettingsCall(method, path, body) {
         c.members = body.members;
       }
       if ("pin" in body) c.pin = !!body.pin;
-      for (const k of ["setup_done", "title", "week_start", "default_view", "ui_scale", "idle_reset_minutes", "temperature_unit", "night_mode", "latitude", "longitude", "place"])
+      for (const k of ["setup_done", "title", "week_start", "default_view", "ui_scale", "idle_reset_minutes", "temperature_unit", "night_mode", "screensaver", "latitude", "longitude", "place"])
         if (k in body) c[k] = body[k];
       if ("latitude" in body && body.latitude == null) { c.latitude = c.longitude = null; c.place = ""; }
     }
@@ -81,6 +84,7 @@ function renderSettings(m) {
     sect("Linked calendars", "Show events from Google, iPhone or Outlook calendars. They update by themselves every few minutes.", calendarEditor()),
     sect("Weather", "Shown next to the clock.", weatherEditor()),
     sect("Display", null, displayEditor()),
+    sect("Photo screensaver", "When nobody has touched the wall screen for a while, it shows your photos one by one. Tap anywhere to go back.", photosEditor()),
     sect("Recipe database (optional)", "Finds real recipes, with photos and full steps, that use the food in your pantry list. Uses Spoonacular; their free plan covers a handful of searches a day, and Hearth remembers results for a few hours so repeat searches are free.", recipesEditor()),
     sect("Claude AI (optional)", "Adds \ud83d\udcf7 Import on the calendar (turn photos of flyers, PDFs and emails into events) and meal ideas from your pantry. It needs a Claude API key; Anthropic bills the account each time you use it.", aiEditor()),
     sect("Lock settings", "Set a PIN so nobody changes these settings by accident from the wall screen. Chores, lists and events still work without it.", pinEditor()),

@@ -10,6 +10,7 @@ from .common import AI_MODELS, DEFAULT_SETTINGS, EVERYONE, GENERAL_KEYS, LEGACY_
 from .storage import load_settings_doc, save_settings_doc
 from .ai import ask_claude, recipe_cache, spoon_get
 from .calendars import normalize_url
+from .photos import list_photos
 
 
 SETTINGS = None
@@ -57,6 +58,7 @@ def public_config():
     s = SETTINGS
     cfg = {k: s[k] for k in GENERAL_KEYS}
     cfg["members"] = s["members"]
+    cfg["photos"] = [f"photos/{name}" for name in list_photos()]
     cfg["calendars"] = [{"id": c["id"], "member": c["member"],
                          "label": c.get("label") or urlparse(normalize_url(c["url"])).netloc,
                          "hint": mask_url(c["url"])} for c in s["calendars"]]
@@ -137,6 +139,18 @@ def apply_settings_changes(s, ch):
             s["night_mode"] = None
         else:
             s["night_mode"] = {"start": int(nm["start"]) % 24, "end": int(nm["end"]) % 24}
+    if "screensaver" in ch:
+        ss = ch["screensaver"]
+        if ss is None:
+            s["screensaver"] = None
+        else:
+            try:
+                after, every = int(ss["after"]), int(ss["every"])
+            except (TypeError, ValueError, KeyError):
+                raise ValueError("Pick when the photos start and how long each one shows")
+            if not (1 <= after <= 240 and 5 <= every <= 600):
+                raise ValueError("Pick when the photos start and how long each one shows")
+            s["screensaver"] = {"after": after, "every": every}
     if "members" in ch:
         members, seen = [], set()
         for m in ch["members"]:

@@ -4,6 +4,7 @@ data/
 data.json
 settings.json
 config.json
+photos/
 docker-compose.override.yml
 
 # Python

@@ -22,6 +22,7 @@ Self-hosted, no subscription, set up entirely on screen.</p>
 - **Safe to use away from home:** an optional family-password sign-in for devices outside your home Wi-Fi. The wall screen never has to sign in.
 - **Install it like an app** on phones and tablets: it opens full-screen with its own icon and no address bar.
 - **Backup and restore:** download everything to one file, and bring it back with two taps.
+- **Photo screensaver:** add a few of your own photos from your phone, and the wall screen shows them as a slideshow when nobody is using it.
 - **Weather, clock, night mode and text size.** The screen goes dark overnight and returns to today when nobody's using it.
 - **Reliable:** stores data in MariaDB/MySQL (it creates its own database) or plain files, and keeps showing the last copy if the server goes down.
 

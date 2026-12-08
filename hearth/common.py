@@ -59,6 +59,7 @@ DEFAULT_SETTINGS = {
     "place": "",
     "temperature_unit": "fahrenheit",
     "night_mode": {"start": 22, "end": 6},
+    "screensaver": {"after": 5, "every": 20},  # photo slideshow: minutes without a touch, seconds per photo
     "members": [],
     "calendars": [],
     "pin_hash": "",
@@ -78,7 +79,7 @@ AI_MODELS = {"claude-haiku-5-5": "Fast", "claude-sonnet-5-5": "Smarter"}
 
 
 GENERAL_KEYS = ["setup_done", "title", "week_start", "default_view", "refresh_minutes", "idle_reset_minutes",
-                "ui_scale", "latitude", "longitude", "place", "temperature_unit", "night_mode"]
+                "ui_scale", "latitude", "longitude", "place", "temperature_unit", "night_mode", "screensaver"]
 
 
 def read_json(path, default=None):

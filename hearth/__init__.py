@@ -8,6 +8,7 @@ server.py at the top of the repo starts it.
     backup.py     backup and restore
     ai.py         Claude meal ideas and flyer import, Spoonacular recipes
     calendars.py  linked calendars (ICS feeds)
+    photos.py     photos for the screensaver
     handler.py    the HTTP handler for the app and /api/*
 """
 __version__ = "1.3.1"

@@ -20,6 +20,7 @@ from .auth import SESSION_COOKIE, SESSION_DAYS, client_ip, current_session, devi
 from .backup import make_backup, restore_backup
 from .ai import find_recipes, import_events, meal_ideas
 from .calendars import check_calendar_link, events_between, normalize_url, refresh_calendars
+from .photos import MAX_BYTES as MAX_PHOTO_BYTES, TYPES as PHOTO_TYPES, add_photo, photo_path, remove_photo
 
 
 # ---------- HTTP ----------
@@ -34,7 +35,7 @@ class Handler(SimpleHTTPRequestHandler):
     def end_headers(self):
         # Make browsers check for a new version of the app on every load, so
         # updates show up without anyone having to clear the cache.
-        if not self.path.startswith("/api/"):
+        if not self.path.startswith(("/api/", "/photos/")):
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
@@ -154,6 +155,38 @@ class Handler(SimpleHTTPRequestHandler):
             conf.SETTINGS = updated
         return self.send_json({"config": self.config_for_me(), **extra})
 
+    def send_photo(self, name):
+        path = photo_path(name)
+        if not path:
+            return self.send_json({"error": "not found"}, 404)
+        with open(path, "rb") as f:
+            body = f.read()
+        self.send_response(200)
+        self.send_header("Content-Type", PHOTO_TYPES[name.rsplit(".", 1)[1]])
+        # A photo's name never gets reused, so the screen can keep it for good.
+        self.send_header("Cache-Control", "private, max-age=31536000, immutable")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def upload_photo(self):
+        length = int(self.headers.get("Content-Length", 0) or 0)
+        if length > MAX_PHOTO_BYTES:
+            self.close_connection = True  # don't read the rest of a huge upload
+            return self.send_json({"error": "That photo is too big."}, 413)
+        data = self.rfile.read(length)
+        if not pin_ok(self):
+            return self.send_json({"error": "pin"}, 403)
+        try:
+            add_photo(data)
+        except ValueError as exc:
+            return self.send_json({"error": str(exc)}, 400)
+        except OSError as exc:
+            print(f"[hearth] couldn't save a photo: {exc}", file=sys.stderr)
+            return self.send_json({"error": "Couldn't save the photo on the server."}, 500)
+        return self.send_json({"config": self.config_for_me()})
+
     def config_for_me(self):
         cfg = public_config()
         cfg["at_home"] = is_home(self)
@@ -184,6 +217,8 @@ class Handler(SimpleHTTPRequestHandler):
             if not 0 < (end - start).days <= 400:
                 return self.send_json({"error": "range must be 1-400 days"}, 400)
             return self.send_json(events_between(start, end))
+        if url.path.startswith("/photos/"):
+            return self.send_photo(url.path[len("/photos/"):])
         return super().do_GET()
 
     def do_POST(self):
@@ -226,6 +261,8 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception as exc:
                 print(f"[hearth] import failed: {exc}", file=sys.stderr)
                 return self.send_json({"error": "Something went wrong. Try again."}, 500)
+        if urlparse(self.path).path == "/api/photos":
+            return self.upload_photo()
         if urlparse(self.path).path == "/api/events/refresh":
             return self.send_json(refresh_calendars())
         if urlparse(self.path).path in ("/api/meal-ideas", "/api/recipes"):
@@ -290,6 +327,15 @@ class Handler(SimpleHTTPRequestHandler):
     def do_DELETE(self):
         if self.gate():
             return
+        photo = re.fullmatch(r"/api/photos/([0-9a-f]{16}\.[a-z]+)", urlparse(self.path).path)
+        if photo:
+            if not pin_ok(self):
+                return self.send_json({"error": "pin"}, 403)
+            try:
+                remove_photo(photo.group(1))
+            except ValueError as exc:
+                return self.send_json({"error": str(exc)}, 404)
+            return self.send_json({"config": self.config_for_me()})
         m = re.fullmatch(r"/api/calendars/([0-9a-f]+)", urlparse(self.path).path)
         if not m:
             return self.send_json({"error": "not found"}, 404)

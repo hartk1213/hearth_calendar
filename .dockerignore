@@ -5,6 +5,7 @@ data/
 data.json
 settings.json
 config.json
+photos/
 docs/
 tests/
 unraid/

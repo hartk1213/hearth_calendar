@@ -10,6 +10,7 @@ function renderClock() {
   $("#date").textContent = fmtLong(now) + (CFG.title ? ` · ${CFG.title}` : "");
   $("#night").textContent = $("#clock").textContent;
   checkNight();
+  slideClock();
 }
 function wxIcon(c) {
   if (c === 0) return "☀️"; if (c <= 2) return "🌤️"; if (c === 3) return "☁️"; if (c <= 48) return "🌫️";
@@ -105,6 +106,7 @@ function housekeeping() {
       refreshCal();
     }
   }
+  checkSlideshow();
 }
 
 (async function init() {
@@ -124,6 +126,7 @@ function housekeeping() {
   document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => { UI.tab = b.dataset.tab; render(); if (UI.tab === "calendar") loadFeeds(); }));
   document.addEventListener("pointerdown", () => { lastTouch = Date.now(); }, true);
   $("#night").addEventListener("click", () => { wakeUntil = Date.now() + 2 * 60000; checkNight(); });
+  $("#slides").addEventListener("click", stopSlideshow);
   render(); renderClock(); loadFeeds(); loadWeather();
   setInterval(renderClock, 1000);
   setInterval(poll, 20000);

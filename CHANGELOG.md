@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Photo screensaver:** add a few of your own photos (straight from your phone) in Settings → Photo screensaver. When nobody has touched the wall screen for a while (5 minutes to start with), it shows them one by one with the time in the corner; a tap goes back. Photos are shrunk on the phone before uploading and kept in the data folder on the server (`photos/` next to `data.json`, so `/config/photos` in Docker). Adding or removing photos needs the Settings PIN, if one is set. Photos aren't part of the backup file.
+- **Move list items:** the ⇄ button on any list item moves it to another list, or to a new temporary list (for example, things to pick up at a different store). A temporary list is marked *temp* and goes away by itself once it's empty, so moving its last item back to Groceries or clearing it tidies up.
 - **Chore list:** add each chore once on the new 📋 Chore list tab, then assign it to one or more people. Each person ticks off their own copy and can have their own days. Existing chores are moved into the list automatically.
 - **Full-week chores:** a chore can give its stars only once a week, when it's done on every day it's assigned. Missed ticks can be fixed from the chore's ⋯ menu.
 - **Chores on the calendar:** the Day view shows each person's chores still left that day, and they can be ticked off there.

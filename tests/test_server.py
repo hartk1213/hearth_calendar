@@ -284,6 +284,53 @@ class HearthServerTest(unittest.TestCase):
                 self.assertEqual(resp.status, 200)
                 self.assertEqual(resp.headers.get("Cache-Control"), "no-cache")
 
+    def test_19_photos(self):
+        url = f"http://127.0.0.1:{self.port}"
+        jpeg = b"\xff\xd8\xff\xe0" + b"0" * 2000
+
+        def upload(data, headers=None):
+            req = urllib.request.Request(f"{url}/api/photos", data=data, method="POST",
+                                         headers={"Content-Type": "image/jpeg", **(headers or {})})
+            try:
+                with urllib.request.urlopen(req, timeout=10) as resp:
+                    return resp.status, json.loads(resp.read())
+            except urllib.error.HTTPError as exc:
+                return exc.code, json.loads(exc.read() or b"{}")
+
+        status, cfg = self.call("GET", "/api/config")
+        self.assertEqual(cfg["photos"], [])
+        self.assertEqual(cfg["screensaver"], {"after": 5, "every": 20})
+        # Only pictures are kept.
+        self.assertEqual(upload(b"<html>not a photo</html>")[0], 400)
+        status, body = upload(jpeg)
+        self.assertEqual(status, 200)
+        [src] = body["config"]["photos"]
+        self.assertRegex(src, r"^photos/[0-9a-f]{16}\.jpg$")
+        with urllib.request.urlopen(f"{url}/{src}", timeout=5) as resp:
+            self.assertEqual(resp.headers.get_content_type(), "image/jpeg")
+            self.assertIn("immutable", resp.headers.get("Cache-Control"))
+            self.assertEqual(resp.read(), jpeg)
+        self.assertTrue(os.path.isdir(os.path.join(self.tmp.name, "photos")))  # next to data.json
+        # Names that aren't photos can't reach other files.
+        for bad in ["/photos/../settings.json", "/photos/settings.json", "/photos/0123456789abcdef.json"]:
+            with self.assertRaises(urllib.error.HTTPError):
+                urllib.request.urlopen(url + bad, timeout=5)
+        # The PIN guards adding and removing.
+        self.call("PUT", "/api/settings", {"pin": "2468"})
+        self.assertEqual(upload(jpeg)[0], 403)
+        self.assertEqual(self.call("DELETE", f"/api/{src}")[0], 403)
+        status, body = self.call("DELETE", f"/api/{src}", headers={"X-Hearth-Pin": "2468"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["config"]["photos"], [])
+        self.assertEqual(self.call("DELETE", f"/api/{src}", headers={"X-Hearth-Pin": "2468"})[0], 404)
+        # Screensaver settings.
+        h = {"X-Hearth-Pin": "2468"}
+        self.assertEqual(self.call("PUT", "/api/settings", {"screensaver": {"after": 0, "every": 20}}, h)[0], 400)
+        status, body = self.call("PUT", "/api/settings", {"screensaver": {"after": 10, "every": 60}}, h)
+        self.assertEqual(body["config"]["screensaver"], {"after": 10, "every": 60})
+        status, body = self.call("PUT", "/api/settings", {"screensaver": None, "pin": ""}, h)
+        self.assertIsNone(body["config"]["screensaver"])
+
 
 if __name__ == "__main__":
     unittest.main()
